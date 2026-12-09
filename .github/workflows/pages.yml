@@ -38,7 +38,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
           DEMO_LOG=demo.log node scripts/screenshots.mjs --graphql docs/demo/graphql.html
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs
