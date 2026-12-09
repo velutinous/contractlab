@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>ContractLab: find out which API changes break which consumers</title>
+<meta name="description" content="ContractLab compares API contracts in the direction data travels, maps every change to the consumers that rely on it, and replays their requests against old and new test services. Live static demo.">
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1f;--muted:#5f5f66;--line:#e3e3e0;--code:#f1f1ee;--red:#c8102e;--green:#2e7d32;--violet:#7b3fbf;--amber:#b26a00;--blue:#2f6fb3}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--panel:#1b1b1f;--ink:#ececf0;--muted:#a0a0a8;--line:#2c2c33;--code:#232329;--red:#ff5a6e;--green:#5fd17a;--violet:#b88cff;--amber:#ffb547;--blue:#6aa8ff}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blue)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.notice{background:var(--ink);color:var(--bg);font-size:14px;text-align:center;padding:8px 16px}
+.notice a{color:inherit;font-weight:600}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.logo{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:17px}
+nav a{margin-left:20px;color:var(--ink);text-decoration:none;font-weight:500}
+nav a:hover{text-decoration:underline}
+.hero{padding:40px 0 30px}
+.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.1;letter-spacing:-.02em;margin:0 0 18px;max-width:820px}
+.hero p.lead{font-size:20px;color:var(--muted);max-width:760px;margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:11px 18px;border-radius:9px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.shot{margin:34px 0 10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.08);background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.caption{font-size:14px;color:var(--muted);margin:0 0 40px}
+section{padding:34px 0;border-top:1px solid var(--line)}
+section h2{font-size:28px;letter-spacing:-.01em;margin:0 0 10px}
+section p.sub{color:var(--muted);margin:0 0 24px;max-width:760px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.step b.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;margin-right:8px}
+.step h3{margin:0 0 8px;font-size:17px;display:flex;align-items:center}
+.step p{margin:0;color:var(--muted);font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:20px;text-decoration:none;color:var(--ink);transition:transform .12s ease,box-shadow .12s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.08)}
+.card.bad{border-left-color:var(--red)}.card.good{border-left-color:var(--green)}.card.gql{border-left-color:var(--violet)}
+.verdict{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;padding:3px 9px;border-radius:5px;margin-bottom:12px}
+.bad .verdict,.gql .verdict{background:var(--red)}.good .verdict{background:var(--green)}
+.card h3{margin:0 0 8px;font-size:19px}
+.card p{margin:0 0 14px;color:var(--muted);font-size:15px;flex:1}
+.card span.go{font-weight:600;color:var(--blue)}
+.evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:8px}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.ev .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ev.s .k{color:var(--amber)}.ev.c .k{color:var(--violet)}.ev.o .k{color:var(--red)}
+.ev p{margin:6px 0 0;font-size:15px;color:var(--muted)}
+.ev code{background:var(--code);padding:1px 6px;border-radius:4px;color:var(--ink)}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.twocol figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.twocol img{display:block;width:100%;height:auto}
+.twocol figcaption{font-size:14px;color:var(--muted);padding:10px 14px;border-top:1px solid var(--line)}
+pre{background:#0f1115;color:#e6e6ea;padding:18px 20px;border-radius:12px;overflow:auto;margin:0}
+pre .c{color:#8a8f98}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
+td.yes{color:var(--green);font-weight:600}
+footer{padding:30px 0 50px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media (max-width:760px){.twocol{grid-template-columns:1fr}nav a{margin-left:12px}}
+</style>
+</head>
+<body>
+<div class="notice">Static demo: these pages show real reports from a recorded run. Nothing here runs a backend. ContractLab itself runs in your terminal or CI. <a href="https://github.com/velutinous/contractlab">Get it on GitHub</a></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">⟷</span>ContractLab <small style="font-weight:500;color:var(--muted)">0.1.0-beta.1</small></div>
+    <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="https://github.com/velutinous/contractlab/blob/main/docs/RULES.md">Rules</a><a href="https://github.com/velutinous/contractlab">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <h1>Find out which API changes break which consumers, before you ship them.</h1>
+    <p class="lead">ContractLab compares two OpenAPI or GraphQL contracts in the direction data actually travels. It maps every change to the clients that rely on it, then replays their requests against your old and new test services to show the break happening.</p>
+    <div class="cta">
+      <a class="btn primary" href="demo/breaking-change.html">Open the live report</a>
+      <a class="btn" href="https://github.com/velutinous/contractlab#install">Install</a>
+      <a class="btn" href="https://github.com/velutinous/contractlab/releases">Releases</a>
+    </div>
+    <div class="shot"><a href="demo/breaking-change.html"><img src="images/report-findings.png" width="1400" height="941" alt="ContractLab report: Orders API 1.4.0 to 1.5.0 is incompatible, with an observed regression for the billing dashboard"></a></div>
+    <p class="caption">The real report from the demo below. Click it to open the interactive version, a single self-contained HTML file.</p>
+  </div>
+
+  <section id="demo">
+    <h2>The demo: a one-word change that crashes a dashboard</h2>
+    <p class="sub">Orders API 1.5.0 adds <code>partially_refunded</code> to the order-status enum. It looks additive and harmless. But the billing dashboard switches over the four statuses it was promised, and it throws <code>Unknown order status "partially_refunded"</code>.</p>
+    <div class="cards">
+      <a class="card bad" href="demo/breaking-change.html">
+        <span class="verdict">Incompatible</span>
+        <h3>v1 → v2: add an enum value</h3>
+        <p>6 breaking findings. Detected from the schema, from the dashboard's consumer file, and by sending the same requests to both services: 2 observed regressions, including generated variants from seed 20261207.</p>
+        <span class="go">Open report →</span>
+      </a>
+      <a class="card good" href="demo/compatible-fix.html">
+        <span class="verdict">Compatible</span>
+        <h3>v1 → v2-fixed: the compatible fix</h3>
+        <p>The enum stays the same and an optional <code>refund: {state, amount}</code> object is added instead. 0 breaking findings and 0 regressions in 12 cases (24 requests), so the dashboard keeps working.</p>
+        <span class="go">Open report →</span>
+      </a>
+      <a class="card gql" href="demo/graphql.html">
+        <span class="verdict">Incompatible</span>
+        <h3>A GraphQL schema change</h3>
+        <p>The same refunds release as a GraphQL schema: the enum addition, a removed field and a new required input. Per-operation impact shows the removed field breaks the dashboard's <code>ListOrders</code> query, which no longer validates. The mobile app's query is unaffected.</p>
+        <span class="go">Open report →</span>
+      </a>
+    </div>
+
+    <h3 style="margin:34px 0 4px">Three kinds of evidence, kept apart</h3>
+    <div class="evidence">
+      <div class="ev s"><span class="k">Schema · CL042</span><p>The response field <code>status</code> may now be <code>partially_refunded</code>. This is a warning by default, escalated to breaking because a consumer asserts a fixed list.</p></div>
+      <div class="ev c"><span class="k">Consumer · CL101</span><p>The dashboard's assertion was guaranteed by the old contract and is not guaranteed by the new one.</p></div>
+      <div class="ev o"><span class="k">Observed · CL200</span><p>The same request passes on v1 and fails on v2. The report includes the request, both responses and the failing assertion.</p></div>
+    </div>
+    <p class="sub" style="margin-top:18px">The same enum change on the <code>status</code> <em>query parameter</em> is reported as compatible (CL039), because accepting more input never breaks a client. Direction matters.</p>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><h3><b class="n">1</b>Diff by direction</h3><p>For requests, the new contract must accept everything the old one did. For responses, it must not return anything new. Each finding links to the exact line in each file.</p></div>
+      <div class="step"><h3><b class="n">2</b>Map consumers</h3><p>A few lines of YAML per client describe the requests it sends and what it relies on. No broker, no SDK, no DSL.</p></div>
+      <div class="step"><h3><b class="n">3</b>Replay safely</h3><p>The same requests, plus seeded boundary cases, go to the baseline and candidate <em>test</em> services. Production is refused by default, and failing cases are minimised.</p></div>
+    </div>
+    <div class="twocol" style="margin-top:22px">
+      <figure><img src="images/report-diff.png" width="1400" height="941" alt="Side-by-side contract diff with markers on lines that have findings"><figcaption>Contract diff: dots mark lines with findings, and every finding links here.</figcaption></figure>
+      <figure><img src="images/report-runtime.png" width="1400" height="941" alt="Runtime evidence with request and both responses"><figcaption>Runtime evidence: the request, both responses, the assertions and the generated variants.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Try it locally</h2>
+    <p class="sub">Requires Node.js 22+. The demo starts both versions of the sample API on free local ports and runs everything above.</p>
+<pre><span class="c"># clone and run the demo</span>
+git clone https://github.com/velutinous/contractlab && cd contractlab
+npm ci && npm run demo
+
+<span class="c"># on your own API</span>
+contractlab diff api-v1.yaml api-v2.yaml --consumers consumers/ --report html:report.html</pre>
+  </section>
+
+  <section>
+    <h2>Where it fits</h2>
+    <table>
+      <tr><th></th><th>Static spec diff</th><th>Pact / PactFlow</th><th>ContractLab</th></tr>
+      <tr><td>Compares two OpenAPI files</td><td>Yes</td><td>Bi-directional mode only</td><td class="yes">Yes, direction-aware, linked to lines</td></tr>
+      <tr><td>Knows which consumers are affected</td><td>No</td><td>Yes, through Pact files and a broker</td><td class="yes">Yes, from plain YAML in your repo</td></tr>
+      <tr><td>Runs real requests</td><td>No</td><td>Provider verification</td><td class="yes">Old vs new test service, diffed</td></tr>
+      <tr><td>Needs a broker or an SDK in each consumer</td><td>No</td><td>Yes</td><td class="yes">No</td></tr>
+    </table>
+    <p class="sub" style="margin-top:14px">Sources and limitations: <a href="https://github.com/velutinous/contractlab/blob/main/docs/RESEARCH.md">research notes</a> · <a href="https://github.com/velutinous/contractlab#limitations">what it does not do yet</a>.</p>
+  </section>
+
+  <footer>ContractLab is Apache-2.0 licensed beta software. The reports on this site were generated by <code>npm run demo</code> and published without edits. <a href="https://github.com/velutinous/contractlab">github.com/velutinous/contractlab</a></footer>
+</div>
+</body>
+</html>

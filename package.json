@@ -1,0 +1,70 @@
+{
+  "name": "contractlab",
+  "version": "0.1.0-beta.1",
+  "description": "API compatibility testing: direction-aware OpenAPI diff, consumer impact, and differential runs against two test services.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "velutinous (https://github.com/velutinous)",
+  "homepage": "https://velutinous.github.io/contractlab/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/velutinous/contractlab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/velutinous/contractlab/issues"
+  },
+  "keywords": [
+    "openapi",
+    "api",
+    "breaking-changes",
+    "contract-testing",
+    "compatibility",
+    "consumer-driven-contracts",
+    "graphql",
+    "ci"
+  ],
+  "bin": {
+    "contractlab": "bin/contractlab.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "docs/",
+    "!docs/images/",
+    "!docs/demo/",
+    "!docs/index.html",
+    "examples/",
+    "action.yml",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=4 \"test/**/*.test.js\"",
+    "test:unit": "node --test \"test/unit/*.test.js\"",
+    "typecheck": "tsc -p jsconfig.json",
+    "docs:rules": "node scripts/docs-rules.js",
+    "build": "node scripts/build.js",
+    "demo": "node examples/orders/demo.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "graphql": "17.1.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,102 @@
+name: ContractLab
+description: Check an API change for consumer-breaking changes (OpenAPI 3.x or GraphQL SDL), with optional differential runs against two test services.
+author: velutinous
+branding:
+  icon: git-pull-request
+  color: red
+
+inputs:
+  command:
+    description: "diff (static OpenAPI comparison), run (uses a contractlab.yaml config; adds live requests when targets are set) or graphql"
+    default: diff
+  old:
+    description: Old contract (file path, or for diff a store reference). For diff/graphql required; for run it overrides the config.
+    default: ""
+  new:
+    description: New contract. For diff/graphql required; for run it overrides the config.
+    default: ""
+  consumers:
+    description: Consumer files or directories, newline or space separated (OpenAPI consumer YAML, or .graphql operation files for graphql).
+    default: ""
+  config:
+    description: Config file for "run".
+    default: contractlab.yaml
+  fail-on:
+    description: Fail the step when a finding is at or above this severity (breaking, review, warning, info, none).
+    default: breaking
+  sarif:
+    description: Where to write a SARIF file (upload it with github/codeql-action/upload-sarif to get annotations). Empty to skip.
+    default: contractlab.sarif
+  html:
+    description: Where to write the self-contained HTML report (upload it with actions/upload-artifact). Empty to skip.
+    default: contractlab-report.html
+  args:
+    description: Extra CLI arguments, space separated (for example "--ignore CL330 --severity CL042=breaking").
+    default: ""
+
+outputs:
+  verdict:
+    description: compatible, needs-review, incompatible or invalid
+    value: ${{ steps.check.outputs.verdict }}
+  exit-code:
+    description: ContractLab's exit code (0 ok, 1 findings at or above fail-on, 2 invalid input, 3 configuration or safety refusal)
+    value: ${{ steps.check.outputs.exit-code }}
+  sarif:
+    description: Path of the SARIF file
+    value: ${{ inputs.sarif }}
+  html:
+    description: Path of the HTML report
+    value: ${{ inputs.html }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install ContractLab
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    - name: Check compatibility
+      id: check
+      shell: bash
+      # Inputs are passed through the environment, never interpolated into the script.
+      env:
+        CL_BIN: ${{ github.action_path }}/bin/contractlab.js
+        CL_COMMAND: ${{ inputs.command }}
+        CL_OLD: ${{ inputs.old }}
+        CL_NEW: ${{ inputs.new }}
+        CL_CONSUMERS: ${{ inputs.consumers }}
+        CL_CONFIG: ${{ inputs.config }}
+        CL_FAIL_ON: ${{ inputs.fail-on }}
+        CL_SARIF: ${{ inputs.sarif }}
+        CL_HTML: ${{ inputs.html }}
+        CL_ARGS: ${{ inputs.args }}
+      run: |
+        set -uo pipefail
+        args=()
+        case "$CL_COMMAND" in
+          diff|graphql)
+            [ -n "$CL_OLD" ] && [ -n "$CL_NEW" ] || { echo "::error::inputs old and new are required for $CL_COMMAND"; exit 2; }
+            args=("$CL_COMMAND" "$CL_OLD" "$CL_NEW") ;;
+          run)
+            args=(run --config "$CL_CONFIG")
+            [ -n "$CL_OLD" ] && args+=(--old "$CL_OLD")
+            [ -n "$CL_NEW" ] && args+=(--new "$CL_NEW") ;;
+          *) echo "::error::command must be diff, run or graphql"; exit 2 ;;
+        esac
+        flag=--consumers
+        [ "$CL_COMMAND" = graphql ] && flag=--operations
+        for c in $CL_CONSUMERS; do args+=("$flag" "$c"); done
+        json="$RUNNER_TEMP/contractlab-report.json"
+        args+=(--fail-on "$CL_FAIL_ON" --format markdown --report "json:$json")
+        [ -n "$CL_SARIF" ] && args+=(--report "sarif:$CL_SARIF")
+        [ -n "$CL_HTML" ] && args+=(--report "html:$CL_HTML")
+        read -r -a extra <<< "$CL_ARGS"
+        args+=("${extra[@]}")
+        node "$CL_BIN" "${args[@]}" > "$RUNNER_TEMP/contractlab.md"
+        code=$?
+        cat "$RUNNER_TEMP/contractlab.md" >> "$GITHUB_STEP_SUMMARY"
+        verdict=$(node -e 'try{process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).summary.verdict)}catch{process.stdout.write("error")}' "$json")
+        echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -ne 0 ]; then echo "::error::ContractLab verdict: $verdict (exit $code). See the job summary."; fi
+        exit $code

@@ -1,0 +1,3 @@
+interface Node { id: ID! }
+type Query { n: Thing }
+type Thing implements Node { name: String }

@@ -1,0 +1,14 @@
+# consumer: billing-dashboard
+query ListOrders($status: OrderStatus) {
+  orders(status: $status) {
+    id
+    status
+    total
+    currency
+    customerEmail
+  }
+}
+
+mutation CreateOrder($input: NewOrder!) {
+  createOrder(input: $input) { id }
+}

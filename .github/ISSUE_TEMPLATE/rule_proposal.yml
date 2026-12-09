@@ -1,0 +1,25 @@
+name: Rule proposal
+description: A change ContractLab misses, or a rule whose default severity is wrong
+labels: [rules]
+body:
+  - type: textarea
+    id: change
+    attributes:
+      label: The contract change
+      description: The smallest old and new snippets.
+      render: yaml
+    validations:
+      required: true
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Where does it appear?
+      options: [Request (consumer sends it), Response (consumer reads it), Both, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How does it break (or not break) a real consumer?
+    validations:
+      required: true

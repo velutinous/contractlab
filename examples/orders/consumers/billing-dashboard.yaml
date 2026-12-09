@@ -1,0 +1,34 @@
+# What the billing dashboard relies on. Written by the consumer team, kept in
+# the provider's repository (or fetched from the consumer's repository in CI).
+consumer: billing-dashboard
+version: 3.2.0
+owner: finance-tools
+interactions:
+  - id: list-orders
+    description: Revenue table on the dashboard home page
+    request:
+      method: GET
+      path: /orders
+      query: { limit: 50 }
+    expect:
+      status: 200
+      contentType: application/json
+      body:
+        - { path: '$.items', type: array }
+        - { path: '$.items[*].id', type: string }
+        - { path: '$.items[*].status', oneOf: [pending, paid, refunded, cancelled] }
+        - { path: '$.items[*].total.amount', type: integer }
+        - { path: '$.items[*].total.currency', type: string }
+    generate:
+      vary: [query.limit, query.status]
+      max: 8
+  - id: order-detail
+    description: Drill-down for a single order
+    request:
+      method: GET
+      path: /orders/ord_1003
+    expect:
+      status: 200
+      body:
+        - { path: '$.status', oneOf: [pending, paid, refunded, cancelled] }
+        - { path: '$.total.amount', type: integer }

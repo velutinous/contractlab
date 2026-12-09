@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info: { title: Multi-file, version: '1.0' }
+paths:
+  /users/{id}:
+    get:
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/Id'
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: 'schemas/user.yaml' }

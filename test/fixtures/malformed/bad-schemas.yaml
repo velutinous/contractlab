@@ -1,0 +1,33 @@
+openapi: 3.0.3
+info: { title: Bad, version: '1' }
+security: [{ missingScheme: [] }]
+paths:
+  /items/{itemId}:
+    get:
+      operationId: dup
+      parameters:
+        - { name: id, in: path, schema: { type: string } }
+        - { name: q, in: body, schema: { type: string } }
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: [string, 'null']
+        '99': { description: nope }
+  /other:
+    get:
+      operationId: dup
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+components:
+  schemas:
+    Bounds: { type: integer, minimum: 10, maximum: 1 }
+    Pattern: { type: string, pattern: '([a-z' }
+    Required: { type: object, required: name }

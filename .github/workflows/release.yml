@@ -1,0 +1,48 @@
+name: Release assets
+
+# When a GitHub release is published, run the full test suite and the demo,
+# build the release files and attach them with their SHA-256 checksums.
+# Files are only uploaded if every check passes.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Version matches the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "v$(node -p 'require("./package.json").version')" = "$TAG"
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run demo
+      - run: npm run build
+      - name: Smoke-test the built files
+        run: |
+          cd dist && sha256sum -c SHA256SUMS && cd ..
+          node dist/contractlab-*.mjs --version
+          dir=$(mktemp -d) && cd "$dir" && npm init -y > /dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/dist/contractlab-*.tgz
+          npx contractlab diff "$GITHUB_WORKSPACE/examples/orders/contracts/orders-v1.yaml" "$GITHUB_WORKSPACE/examples/orders/contracts/orders-v2-fixed.yaml"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"

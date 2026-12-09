@@ -1,0 +1,7 @@
+ContractLab
+Copyright 2026 ContractLab contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The standalone build (contractlab-<version>.mjs) bundles third-party code
+under the licences listed in THIRD_PARTY_NOTICES.md.

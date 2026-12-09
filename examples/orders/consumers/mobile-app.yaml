@@ -1,0 +1,22 @@
+# A second consumer that only shows order ids and totals: unaffected by the
+# status change, which the report shows explicitly.
+consumer: mobile-app
+version: 5.0.1
+owner: mobile
+interactions:
+  - id: order-summary
+    request:
+      method: GET
+      path: /orders/ord_1001
+    expect:
+      status: 200
+      body:
+        - { path: '$.id', equals: ord_1001 }
+        - { path: '$.total.amount', type: integer }
+        - { path: '$.customer.email', type: string }
+  - id: missing-order
+    request:
+      method: GET
+      path: /orders/ord_999999
+    expect:
+      status: 404

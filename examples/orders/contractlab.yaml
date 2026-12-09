@@ -1,0 +1,20 @@
+# ContractLab configuration for the demo. Paths are relative to this file.
+contracts:
+  old: contracts/orders-v1.yaml
+  new: contracts/orders-v2.yaml
+consumers:
+  - consumers/
+targets:
+  # Two explicitly configured TEST services. Never production by default.
+  baseline: { url: 'http://127.0.0.1:4010', environment: local }
+  candidate: { url: 'http://127.0.0.1:4011', environment: local }
+generate:
+  enabled: true
+  seed: 20261207
+  maxCasesPerInteraction: 8
+limits:
+  timeoutMs: 5000
+  totalTimeoutMs: 60000
+  maxRequests: 200
+  concurrency: 4
+failOn: breaking

@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Unit and end-to-end tests
+        run: npm test
+      - name: Type check (JSDoc)
+        run: npm run typecheck
+      - name: Rule documentation is current
+        run: |
+          npm run docs:rules
+          git diff --exit-code docs/RULES.md
+      - name: Demo (real services on local ports)
+        run: npm run demo
+      - name: Build release artifacts
+        run: npm run build
+      - name: Clean install of the packed tarball
+        run: |
+          dir=$(mktemp -d)
+          cd "$dir"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/dist/contractlab-*.tgz
+          npx contractlab --version
+          npx contractlab diff "$GITHUB_WORKSPACE/examples/orders/contracts/orders-v1.yaml" "$GITHUB_WORKSPACE/examples/orders/contracts/orders-v2-fixed.yaml"
+          set +e
+          npx contractlab diff "$GITHUB_WORKSPACE/examples/orders/contracts/orders-v1.yaml" "$GITHUB_WORKSPACE/examples/orders/contracts/orders-v2.yaml" --consumers "$GITHUB_WORKSPACE/examples/orders/consumers" > /dev/null
+          test $? -eq 1 || { echo "expected exit 1 for the breaking change"; exit 1; }
+      - name: Standalone bundle
+        run: |
+          node dist/contractlab-*.mjs --version
+          node dist/contractlab-*.mjs graphql examples/graphql/orders-v1.graphql examples/graphql/orders-v1.graphql
+      - name: Checksums
+        run: cd dist && sha256sum -c SHA256SUMS
+      - if: matrix.node == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 14
+
+  action:
+    name: GitHub Action self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Compatible change passes
+        id: ok
+        uses: ./
+        with:
+          old: examples/orders/contracts/orders-v1.yaml
+          new: examples/orders/contracts/orders-v2-fixed.yaml
+          consumers: examples/orders/consumers
+      - name: Breaking change fails
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          old: examples/orders/contracts/orders-v1.yaml
+          new: examples/orders/contracts/orders-v2.yaml
+          consumers: examples/orders/consumers
+          sarif: breaking.sarif
+          html: breaking.html
+      - name: GraphQL
+        id: gql
+        continue-on-error: true
+        uses: ./
+        with:
+          command: graphql
+          old: examples/graphql/orders-v1.graphql
+          new: examples/graphql/orders-v2.graphql
+          consumers: examples/graphql/operations
+          sarif: ""
+          html: ""
+      - name: Check outputs
+        env:
+          OK: ${{ steps.ok.outputs.verdict }}
+          BAD: ${{ steps.bad.outputs.verdict }}
+          BAD_CODE: ${{ steps.bad.outputs.exit-code }}
+          GQL: ${{ steps.gql.outputs.verdict }}
+        run: |
+          echo "ok=$OK bad=$BAD ($BAD_CODE) graphql=$GQL"
+          test "$OK" = compatible
+          test "$BAD" = incompatible
+          test "$BAD_CODE" = 1
+          test "$GQL" = incompatible
+          test -s breaking.sarif
+          test -s breaking.html

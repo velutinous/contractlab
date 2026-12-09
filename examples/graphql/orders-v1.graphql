@@ -1,0 +1,29 @@
+"""Orders API, GraphQL edition (v1)."""
+type Query {
+  orders(status: OrderStatus, first: Int = 20): [Order!]!
+  order(id: ID!): Order
+}
+
+type Mutation {
+  createOrder(input: NewOrder!): Order!
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+type Order {
+  id: ID!
+  status: OrderStatus!
+  total: Int!
+  currency: String!
+  customerEmail: String
+}
+
+input NewOrder {
+  total: Int!
+  currency: String!
+}

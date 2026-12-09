@@ -1,0 +1,4 @@
+# consumer: mobile-app
+query OrderSummary($id: ID!) {
+  order(id: $id) { id total currency }
+}

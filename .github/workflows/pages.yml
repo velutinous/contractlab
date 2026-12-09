@@ -1,0 +1,57 @@
+name: Pages demo
+
+# Builds the static demo site from a real run of the demo on every push to
+# main: the HTML reports, the README screenshots and the landing page in docs/.
+# Pages only serves these static files; there is no backend.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the demo (two local services, real requests)
+        run: |
+          FORCE_COLOR=1 script -qec "node examples/orders/demo.mjs" /dev/null | tee demo.log
+          grep -q "breaking change detected (exit 1); compatible fix passes (exit 0)" demo.log
+      - name: Collect reports
+        run: node scripts/build-pages.mjs
+      - name: Screenshots (fails on any page error or CSP violation)
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          DEMO_LOG=demo.log node scripts/screenshots.mjs --graphql docs/demo/graphql.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

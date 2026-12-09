@@ -1,0 +1,31 @@
+"""Orders API, GraphQL edition (v2): looks like a small refunds change."""
+type Query {
+  orders(status: OrderStatus, first: Int = 50): [Order!]!
+  order(id: ID!): Order
+}
+
+type Mutation {
+  createOrder(input: NewOrder!): Order!
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  CANCELLED
+}
+
+type Order {
+  id: ID!
+  status: OrderStatus!
+  total: Int!
+  currency: String!
+  refundedAmount: Int
+}
+
+input NewOrder {
+  total: Int!
+  currency: String!
+  channel: String!
+}
